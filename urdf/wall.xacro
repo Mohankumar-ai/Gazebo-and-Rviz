@@ -8,7 +8,7 @@
   <xacro:property name="brick_height" value="0.05"/>
   <xacro:property name="gap" value="0.003"/>
   <xacro:property name="rows" value="5"/>
-  <xacro:property name="columns" value="7"/>
+  <xacro:property name="columns" value="5"/>
   <xacro:property name="wall_length" value="${columns * step_x}"/>
   <xacro:property name="wall_width" value="${rows * step_y}"/>
 

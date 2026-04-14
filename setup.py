@@ -14,7 +14,7 @@ setup(
         (os.path.join("share", package_name, "launch"), glob("launch/*.py")),
         (os.path.join("share", package_name, "meshes"), glob("meshes/*.stl")),
         (os.path.join("share", package_name, "urdf"), glob("urdf/*.xacro")),
-        (os.path.join("share", package_name, "worlds"), glob("worlds/*.world")),
+        (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -22,4 +22,9 @@ setup(
     maintainer_email="mohan@todo.todo",
     description="Brick wall simulation",
     license="Apache License 2.0",
+    entry_points={
+        "console_scripts": [
+            "turn_90 = brick_wall.turn_90:main",
+        ],
+    },
 )
