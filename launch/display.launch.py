@@ -4,7 +4,7 @@ import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess, TimerAction, DeclareLaunchArgument
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch.conditions import IfCondition, UnlessCondition
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -16,6 +16,10 @@ def generate_launch_description():
 
     # ✅ ARG (THIS WAS MISSING BEFORE)
     use_sim = LaunchConfiguration("use_sim")
+    enable_joint_state_gui = LaunchConfiguration("enable_joint_state_gui")
+    robot_x = LaunchConfiguration("robot_x")
+    robot_y = LaunchConfiguration("robot_y")
+    robot_z = LaunchConfiguration("robot_z")
 
     # ================= XACRO =================
     wall_xacro = os.path.join(pkg_path, "urdf", "wall.xacro")
@@ -46,6 +50,7 @@ def generate_launch_description():
         output="screen",
         parameters=[{"robot_description": wall_description, "use_sim_time": use_sim}],
         remappings=[("/robot_description", "/wall_description")],
+        condition=IfCondition(use_sim),
     )
 
     robot_state_publisher = Node(
@@ -59,15 +64,6 @@ def generate_launch_description():
                 "use_sim_time": use_sim,
             }
         ],
-    )
-
-    # ================= STATIC TF =================
-    static_tf = Node(
-        package="tf2_ros",
-        executable="static_transform_publisher",
-        arguments=["0", "0", "0", "0", "0", "0", "world", "odom"],
-        parameters=[{"use_sim_time": use_sim}],
-        output="screen",
     )
 
     # ================= SPAWN =================
@@ -95,11 +91,11 @@ def generate_launch_description():
             "-entity",
             "my_robot",
             "-x",
-            "-40.0",
+            robot_x,
             "-y",
-            "3.0",
+            robot_y,
             "-z",
-            "0.00",
+            robot_z,
         ],
         condition=IfCondition(use_sim),
         output="screen",
@@ -133,10 +129,57 @@ def generate_launch_description():
     )
 
     # ================= RVIZ MODE =================
-    joint_state_gui = Node(
+    joint_state_gui_non_sim = Node(
         package="joint_state_publisher_gui",
         executable="joint_state_publisher_gui",
-        condition=UnlessCondition(use_sim),
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    use_sim,
+                    "' == 'false' and '",
+                    enable_joint_state_gui,
+                    "' == 'true'",
+                ]
+            )
+        ),
+        output="screen",
+    )
+
+    # In Gazebo mode, publish GUI slider joints on a separate topic to avoid
+    # conflicting with ros2_control joint_state_broadcaster on /joint_states.
+    joint_state_gui_sim = Node(
+        package="joint_state_publisher_gui",
+        executable="joint_state_publisher_gui",
+        remappings=[("/joint_states", "/joint_states_gui")],
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    use_sim,
+                    "' == 'true' and '",
+                    enable_joint_state_gui,
+                    "' == 'true'",
+                ]
+            )
+        ),
+        output="screen",
+    )
+
+    joint_state_gui_bridge = Node(
+        package="brick_wall",
+        executable="joint_state_gui_bridge",
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    use_sim,
+                    "' == 'true' and '",
+                    enable_joint_state_gui,
+                    "' == 'true'",
+                ]
+            )
+        ),
         output="screen",
     )
 
@@ -144,31 +187,30 @@ def generate_launch_description():
         package="rviz2",
         executable="rviz2",
         name="rviz2",
-        condition=UnlessCondition(use_sim),
+        arguments=["-d", os.path.join(pkg_path, "config", "view.rviz")],
+        parameters=[{"use_sim_time": use_sim}],
+        condition=IfCondition(use_sim),
         output="screen",
     )
 
     # ================= FINAL =================
     return LaunchDescription(
         [
-            # ✅ ARGUMENT (VERY IMPORTANT)
-            DeclareLaunchArgument(
-                "use_sim",
-                default_value="true",
-                description="true = Gazebo, false = RViz",
-            ),
-            # CORE
+            DeclareLaunchArgument("use_sim", default_value="true"),
+            DeclareLaunchArgument("enable_joint_state_gui", default_value="true"),
+            DeclareLaunchArgument("robot_x", default_value="-40.0"),
+            DeclareLaunchArgument("robot_y", default_value="3.0"),
+            DeclareLaunchArgument("robot_z", default_value="0.30"),
             gazebo,
             wall_state_publisher,
             robot_state_publisher,
-            static_tf,
-            # RVIZ MODE
-            joint_state_gui,
-            TimerAction(period=3.0, actions=[rviz]),
+            # RVIZ runs in simulation mode with the configured fixed frame
+            joint_state_gui_non_sim,
+            TimerAction(period=8.0, actions=[rviz, joint_state_gui_sim, joint_state_gui_bridge]),
             # GAZEBO MODE
             TimerAction(period=5.0, actions=[spawn_wall]),
             TimerAction(period=7.0, actions=[spawn_robot]),
-            TimerAction(period=10.0, actions=[joint_state_broadcaster]),
-            TimerAction(period=12.0, actions=[arm_controller]),
+            TimerAction(period=9.0, actions=[joint_state_broadcaster]),
+            TimerAction(period=10.0, actions=[arm_controller]),
         ]
     )

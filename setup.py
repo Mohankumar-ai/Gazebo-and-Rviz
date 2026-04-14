@@ -15,6 +15,7 @@ setup(
         (os.path.join("share", package_name, "meshes"), glob("meshes/*.stl")),
         (os.path.join("share", package_name, "urdf"), glob("urdf/*.xacro")),
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
+        (os.path.join("share", package_name, "config"), glob("config/*.rviz")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -25,6 +26,7 @@ setup(
     entry_points={
         "console_scripts": [
             "turn_90 = brick_wall.turn_90:main",
+            "joint_state_gui_bridge = brick_wall.joint_state_gui_bridge:main",
         ],
     },
 )

@@ -133,6 +133,8 @@
 
     <gazebo reference="lidar_link">
       <sensor name="lidar_sensor" type="ray">
+        <always_on>true</always_on>
+        <visualize>true</visualize>
         <update_rate>10</update_rate>
 
         <ray>
@@ -154,6 +156,8 @@
           <ros>
             <remapping>~/out:=scan</remapping>
           </ros>
+          <output_type>sensor_msgs/LaserScan</output_type>
+          <topic_name>/scan</topic_name>
           <frame_name>lidar_link</frame_name>
         </plugin>
 
@@ -197,12 +201,12 @@
     </joint>
 
     <gazebo reference="${name}_wheel">
-      <mu1>1.5</mu1>
-      <mu2>1.5</mu2>
-      <kp>1e+13</kp>
-      <kd>1.0</kd>
-      <maxVel>0.01</maxVel>
-      <minDepth>0.01</minDepth>
+      <mu1>1.2</mu1>
+      <mu2>1.2</mu2>
+      <kp>1000000.0</kp>
+      <kd>10.0</kd>
+      <maxVel>0.2</maxVel>
+      <minDepth>0.001</minDepth>
       <material>Gazebo/Black</material>
       <turnGravityOff>false</turnGravityOff>
     </gazebo>
@@ -492,6 +496,7 @@
       <ros>
         <remapping>cmd_vel:=/cmd_vel</remapping>
         <remapping>odom:=/odom</remapping>
+        
       </ros>
 
       <num_wheel_pairs>2</num_wheel_pairs>
@@ -502,12 +507,15 @@
       <right_joint>rear_right_joint</right_joint>
 
       <wheel_separation>0.88</wheel_separation>
-      <wheel_separation>0.88</wheel_separation>
+      
       <wheel_diameter>0.30</wheel_diameter>
-      <wheel_diameter>0.30</wheel_diameter>
+      
 
-      <max_wheel_torque>15</max_wheel_torque>
-      <max_wheel_acceleration>0.6</max_wheel_acceleration>
+      <odometry_frame>world</odometry_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+
+      <max_wheel_torque>60</max_wheel_torque>
+      <max_wheel_acceleration>2.0</max_wheel_acceleration>
 
       <publish_odom>true</publish_odom>
       <publish_odom_tf>true</publish_odom_tf>
