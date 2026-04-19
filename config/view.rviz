@@ -39,6 +39,27 @@ Visualization Manager:
       Size (Pixels): 3
       Style: Points
       Use Fixed Frame: true
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: CameraImage
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Normalize Range: true
+      Topic:
+        Value: /depth_camera/image_raw
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: DepthPoints
+      Topic:
+        Value: /depth_camera/points
+      Queue Size: 10
+      Size (Pixels): 2
+      Style: Flat Squares
+      Color Transformer: Intensity
+      Decay Time: 0
+      Selectable: true
+      Use Fixed Frame: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48

@@ -17,6 +17,8 @@ def generate_launch_description():
     # ✅ ARG (THIS WAS MISSING BEFORE)
     use_sim = LaunchConfiguration("use_sim")
     enable_joint_state_gui = LaunchConfiguration("enable_joint_state_gui")
+    enable_gap_detector = LaunchConfiguration("enable_gap_detector")
+    stop_on_gap = LaunchConfiguration("stop_on_gap")
     robot_x = LaunchConfiguration("robot_x")
     robot_y = LaunchConfiguration("robot_y")
     robot_z = LaunchConfiguration("robot_z")
@@ -183,6 +185,44 @@ def generate_launch_description():
         output="screen",
     )
 
+    gap_detector = Node(
+        package="brick_wall",
+        executable="gap_detector",
+        parameters=[
+            {
+                "stop_on_gap": stop_on_gap,
+                "depth_topic": "/depth_camera/depth/image_raw",
+                "camera_info_topic": "/depth_camera/depth/camera_info",
+                "block_size_m": 0.025,
+                "gap_size_m": 0.003,
+                "depth_jump_m": 0.004,
+                "min_col_gap_ratio": 0.10,
+                "min_run_ratio": 0.18,
+                "max_gap_depth_m": 0.80,
+                "edge_threshold": 10.0,
+                "use_rgb_primary": True,
+                "roi_row_start": 0.50,
+                "roi_row_end": 0.90,
+                "roi_col_start": 0.15,
+                "roi_col_end": 0.85,
+                "gap_confirm_frames": 2,
+                "clear_confirm_frames": 2,
+            }
+        ],
+        condition=IfCondition(
+            PythonExpression(
+                [
+                    "'",
+                    use_sim,
+                    "' == 'true' and '",
+                    enable_gap_detector,
+                    "' == 'true'",
+                ]
+            )
+        ),
+        output="screen",
+    )
+
     rviz = Node(
         package="rviz2",
         executable="rviz2",
@@ -198,6 +238,8 @@ def generate_launch_description():
         [
             DeclareLaunchArgument("use_sim", default_value="true"),
             DeclareLaunchArgument("enable_joint_state_gui", default_value="true"),
+            DeclareLaunchArgument("enable_gap_detector", default_value="true"),
+            DeclareLaunchArgument("stop_on_gap", default_value="false"),
             DeclareLaunchArgument("robot_x", default_value="-40.0"),
             DeclareLaunchArgument("robot_y", default_value="3.0"),
             DeclareLaunchArgument("robot_z", default_value="0.30"),
@@ -206,7 +248,15 @@ def generate_launch_description():
             robot_state_publisher,
             # RVIZ runs in simulation mode with the configured fixed frame
             joint_state_gui_non_sim,
-            TimerAction(period=8.0, actions=[rviz, joint_state_gui_sim, joint_state_gui_bridge]),
+            TimerAction(
+                period=8.0,
+                actions=[
+                    rviz,
+                    joint_state_gui_sim,
+                    joint_state_gui_bridge,
+                    gap_detector,
+                ],
+            ),
             # GAZEBO MODE
             TimerAction(period=5.0, actions=[spawn_wall]),
             TimerAction(period=7.0, actions=[spawn_robot]),

@@ -11,6 +11,9 @@
     <xacro:property name="body_length"   value="1.2"/>
     <xacro:property name="body_width"    value="0.9"/>
     <xacro:property name="body_height"   value="0.30"/>
+    <!-- Camera is mounted below base_link (lidar remains above). -->
+    <xacro:property name="depth_cam_mount_x" value="${body_length/2 - 0.08}"/>
+    <xacro:property name="depth_cam_mount_z" value="-${body_height/2 + 0.03}"/>
 
   <!-- Manipulator -->
   <!-- Manipulator (scaled ×2) -->
@@ -166,8 +169,69 @@
 
   </xacro:macro>
 
+  <xacro:macro name="depth_camera" params="parent">
+    <link name="depth_camera_link">
+      <visual>
+        <geometry>
+          <box size="0.10 0.05 0.04"/>
+        </geometry>
+        <material name="black"/>
+      </visual>
+      <collision>
+        <geometry>
+          <box size="0.10 0.05 0.04"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.15"/>
+        <inertia ixx="0.0002" iyy="0.0002" izz="0.0002"
+                 ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+
+    <joint name="depth_camera_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="depth_camera_link"/>
+      <!-- Under-front mounting with stronger downward tilt for floor-gap observation. -->
+      <origin xyz="${depth_cam_mount_x} 0 ${depth_cam_mount_z}" rpy="0 0.75 0"/>
+    </joint>
+
+    <gazebo reference="depth_camera_link">
+      <sensor name="depth_camera_sensor" type="depth">
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <update_rate>15</update_rate>
+        <camera>
+          <horizontal_fov>1.047</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.10</near>
+            <far>8.0</far>
+          </clip>
+        </camera>
+
+        <plugin name="gazebo_ros_depth_camera" filename="libgazebo_ros_camera.so">
+          <camera_name>depth_camera</camera_name>
+          <frame_name>depth_camera_link</frame_name>
+          <image_topic_name>/depth_camera/image_raw</image_topic_name>
+          <camera_info_topic_name>/depth_camera/camera_info</camera_info_topic_name>
+          <depth_image_topic_name>/depth_camera/depth/image_raw</depth_image_topic_name>
+          <depth_image_camera_info_topic_name>/depth_camera/depth/camera_info</depth_image_camera_info_topic_name>
+          <point_cloud_topic_name>/depth_camera/points</point_cloud_topic_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
   <!-- CALL LIDAR -->
   <xacro:lidar parent="base_link"/>
+
+  <!-- CALL DEPTH CAMERA -->
+  <xacro:depth_camera parent="base_link"/>
 
   <!-- Wheel Macro -->
   <xacro:macro name="wheel" params="name x y">
@@ -514,13 +578,14 @@
       <odometry_frame>world</odometry_frame>
       <robot_base_frame>base_link</robot_base_frame>
 
-      <max_wheel_torque>60</max_wheel_torque>
-      <max_wheel_acceleration>2.0</max_wheel_acceleration>
+      <!-- Higher limits reduce the visible lag when teleop starts/stops motion. -->
+      <max_wheel_torque>180</max_wheel_torque>
+      <max_wheel_acceleration>10.0</max_wheel_acceleration>
 
       <publish_odom>true</publish_odom>
       <publish_odom_tf>true</publish_odom_tf>
       <publish_wheel_tf>true</publish_wheel_tf>
-      <update_rate>60</update_rate>
+      <update_rate>100</update_rate>
     </plugin>
   </gazebo>
 

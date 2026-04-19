@@ -17,7 +17,7 @@ setup(
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
         (os.path.join("share", package_name, "config"), glob("config/*.rviz")),
     ],
-    install_requires=["setuptools"],
+    install_requires=["setuptools", "numpy"],
     zip_safe=True,
     maintainer="mohan",
     maintainer_email="mohan@todo.todo",
@@ -27,6 +27,7 @@ setup(
         "console_scripts": [
             "turn_90 = brick_wall.turn_90:main",
             "joint_state_gui_bridge = brick_wall.joint_state_gui_bridge:main",
+            "gap_detector = brick_wall.gap_detector:main",
         ],
     },
 )
